@@ -76,6 +76,7 @@ public sealed class GeopackageGenerationProcessTest
         Assert.IsNotNull(output);
         using var stream = await output.OpenReadAsync();
         Assert.IsGreaterThan(0, stream.Length);
+        Assert.IsEmpty(result.ImportLog);
 
         var statusMessage = result.StatusMessage;
         Assert.AreEqual("GeoPackage created and enriched with checker data, error matrix and analysis views.", statusMessage["en"]);
@@ -133,6 +134,8 @@ public sealed class GeopackageGenerationProcessTest
             cancellationToken: CancellationToken.None);
 
         Assert.IsNull(result.GeneratedGeopackage);
+        using var importLog = new StreamReader(await result.ImportLog.Single().OpenReadAsync());
+        StringAssert.Contains(await importLog.ReadToEndAsync(), "Error: import failed");
 
         var statusMessage = result.StatusMessage;
         Assert.AreEqual("GeoPackage could not be created: INTERLIS import failed.", statusMessage["en"]);

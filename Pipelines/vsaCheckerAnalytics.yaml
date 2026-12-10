@@ -336,6 +336,9 @@ pipelines:
           language: "${step_output(vsa_matcher.Language)}"
           modelVersion: "${step_output(vsa_matcher.ModelVersion)}"
         output_actions:
+          - property: ImportLog
+            actions:
+              - Download
           - property: StatusMessage
             actions:
               - StatusMessage
