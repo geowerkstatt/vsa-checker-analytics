@@ -30,6 +30,7 @@ Prozessoren aus.
 | Property                   | Typ              | Beschreibung                                                                 |
 |-----------------------|------------------|-----------------------------------------------------------------------------|
 | `GeneratedGeopackage` | `IPipelineFile?` | Das befüllte GeoPackage mit dem Namen `generated.gpkg`. `null`, wenn der ili2gpkg-Import fehlgeschlagen ist. |
+| `ImportLog`           | `IReadOnlyList<IPipelineFile>` | Das Log von ili2gpkg, wenn der INTERLIS-Import fehlgeschlagen ist, sonst leer. Die Pipeline bietet es über die Output-Action `Download` an. Das Protokoll hält seinen Namen fest, die Datei selbst lässt sich herunterladen, bis `Processing:DownloadRetention` nach dem Ende des Laufs abgelaufen ist. |
 | `StatusMessage`      | `LocalizedText`  | Lokalisierte Statusmeldung: eine Erfolgszusammenfassung oder ein Hinweis auf einen fehlgeschlagenen INTERLIS-Import, wenn `GeneratedGeopackage` `null` ist. Wird über die Output-Action `StatusMessage` in der Oberfläche angezeigt. |
 
 ## Anreicherungsschritte und Zwischenstände
@@ -203,8 +204,15 @@ und `gpkg_geometry_columns` eingetragen (siehe
 
 ## Fehlerverhalten
 
-Wenn der `ili2gpkg`-Batch-Import ein nicht erfolgreiches Ergebnis meldet,
-protokolliert der Prozess die Ausgabe auf Debug-Level und gibt `null` für
-`GeneratedGeopackage` zurück. Die verbleibenden Anreicherungsschritte werden
-übersprungen. Nachgelagerte Prozessoren erkennen das fehlende GPKG über ihre
-eigene Pre-Condition und brechen die Pipeline ab.
+Wenn der `ili2gpkg`-Batch-Import ein nicht erfolgreiches Ergebnis meldet, hat
+ili2gpkg die Daten abgelehnt. Der Prozess schreibt das Log von ili2gpkg auf
+Information-Level ins Anwendungslog und gibt es in `ImportLog` zurück, dazu `null`
+für `GeneratedGeopackage`. Die verbleibenden Anreicherungsschritte werden
+übersprungen. Die Post-Condition des Schritts in
+`Pipelines/vsaCheckerAnalytics.yaml` lässt ihn dann scheitern, und die Pipeline
+bricht ab.
+
+Einen technischen Fehler, etwa wenn ilitools-wrapper nicht erreichbar ist oder
+seine Zeitgrenze abläuft, meldet `ImportAsync` mit einer Exception. Der Prozess
+fängt sie nicht ab: Der Schritt endet mit `Error`, die Ursache steht im
+Protokoll, und der Lieferant sieht den Fehlerhinweis des Schritts.

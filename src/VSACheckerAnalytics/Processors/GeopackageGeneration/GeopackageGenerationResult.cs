@@ -14,6 +14,12 @@ public sealed class GeopackageGenerationResult
     public IPipelineFile? GeneratedGeopackage { get; init; }
 
     /// <summary>
+    /// The ili2gpkg log if the INTERLIS import failed, otherwise empty. A download action thus offers the
+    /// reason of a failed import, and a successful run gets no extra download.
+    /// </summary>
+    public required IReadOnlyList<IPipelineFile> ImportLog { get; init; }
+
+    /// <summary>
     /// A localized status message describing the outcome.
     /// </summary>
     public required LocalizedText StatusMessage { get; init; }

@@ -3,6 +3,7 @@ using Geopilot.PipelineCore.Pipeline.Process;
 using Microsoft.Extensions.Logging;
 using System.Globalization;
 using System.Text.RegularExpressions;
+using System.Xml;
 using System.Xml.Linq;
 
 namespace VsaCheckerAnalytics.Processors.VsaMatcher;
@@ -280,7 +281,8 @@ internal sealed class VsaMatcherProcess : IDisposable
     /// Reads the INTERLIS model names declared in the XTF header of the given file.
     /// Supports INTERLIS 2.4 (namespace-qualified elements) and INTERLIS 2.3
     /// (default-namespace uppercase elements with <c>NAME</c> attribute).
-    /// Returns an empty set if the file cannot be parsed or matches neither format.
+    /// Returns an empty set if the file is not XML or matches neither format. Throws if the file
+    /// cannot be read: that is a technical error, not a verdict about the file.
     /// </summary>
     private static async Task<HashSet<string>> ExtractIliModelsAsync(IPipelineFile file, CancellationToken cancellationToken)
     {
@@ -311,9 +313,9 @@ internal sealed class VsaMatcherProcess : IDisposable
                 .OfType<string>()
                 .ToHashSet() ?? new HashSet<string>();
         }
-        catch (Exception e) when (e is not OperationCanceledException)
+        catch (XmlException)
         {
-            // A file that is not readable as XTF simply does not match; a cancelled job must still cancel.
+            // A file that is not XML is no transfer file and does not match.
             return new HashSet<string>();
         }
     }

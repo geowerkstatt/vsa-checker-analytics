@@ -49,6 +49,11 @@ Die `RunAsync`-Methode erhält zwei Sammlungen:
 
 ## Dateiidentifikation
 
+Für die GEP-Transferdatei und die Organisationstabelle liest der Matcher die
+Modellnamen aus dem XTF-Header. Eine XTF-Datei, die kein XML ist, passt zu
+keinem Modell-Set. Lässt sich eine Datei gar nicht lesen, etwa weil der
+Speicher versagt, scheitert der Schritt.
+
 ### GEP-Transferdatei
 
 Identifiziert durch Abgleich der im XTF-Header deklarierten INTERLIS-Modellnamen

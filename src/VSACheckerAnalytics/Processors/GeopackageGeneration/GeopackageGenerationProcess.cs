@@ -80,7 +80,7 @@ public sealed class GeopackageGenerationProcess
     /// <param name="language">Language code (<c>"DE"</c> or <c>"FR"</c>) for the error matrix join.</param>
     /// <param name="modelVersion">Data model version (<c>"2020"</c> or <c>"2020.1"</c>) selecting the statistics views.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
-    /// <returns>A <see cref="GeopackageGenerationResult"/> with the populated GeoPackage and a localized status message.</returns>
+    /// <returns>A <see cref="GeopackageGenerationResult"/> with the populated GeoPackage or, if the INTERLIS import failed, the ili2gpkg log, and a localized status message.</returns>
     [PipelineProcessRun]
     public async Task<GeopackageGenerationResult> RunAsync(
         IPipelineFile geoPackage,
@@ -105,7 +105,8 @@ public sealed class GeopackageGenerationProcess
         ArgumentNullException.ThrowIfNull(language);
         ArgumentNullException.ThrowIfNull(modelVersion);
 
-        var outputGpkg = await CreateGpkgWithImports(geoPackage, dssMiniXtf, defaultOrgsXtf, userOrgsXtf, cancellationToken);
+        var importLog = pipelineFileManager.GeneratePipelineFile("gpkg-import", "log");
+        var outputGpkg = await CreateGpkgWithImports(geoPackage, dssMiniXtf, defaultOrgsXtf, userOrgsXtf, importLog, cancellationToken);
 
         if (outputGpkg is not null)
         {
@@ -117,6 +118,7 @@ public sealed class GeopackageGenerationProcess
         return new GeopackageGenerationResult
         {
             GeneratedGeopackage = outputGpkg,
+            ImportLog = outputGpkg is null ? [importLog] : [],
             StatusMessage = outputGpkg is not null ? GeneratedStatusMessage : ImportFailedStatusMessage,
         };
     }
@@ -126,6 +128,7 @@ public sealed class GeopackageGenerationProcess
         IPipelineFile dssMiniXtf,
         IPipelineFile defaultOrgsXtf,
         IPipelineFile? userOrgsXtf,
+        IPipelineFile logFile,
         CancellationToken cancellationToken)
     {
         var args = new Ili2GpkgArgs
@@ -146,7 +149,6 @@ public sealed class GeopackageGenerationProcess
         transferFiles.Add(dssMiniXtf);
 
         var outputGpkg = pipelineFileManager.GeneratePipelineFile("gpkg-with-xtfs", "gpkg");
-        var logFile = pipelineFileManager.GeneratePipelineFile("gpkg-import", "log");
         var xtfLogFile = pipelineFileManager.GeneratePipelineFile("gpkg-import-log", "xtf");
 
         logger.LogDebug("Starting ili2gpkg batch import of {Count} transfer files.", transferFiles.Count);
@@ -160,7 +162,7 @@ public sealed class GeopackageGenerationProcess
             using var logStream = await logFile.OpenReadAsync(cancellationToken).ConfigureAwait(false);
             using var logReader = new StreamReader(logStream);
             var log = await logReader.ReadToEndAsync(cancellationToken).ConfigureAwait(false);
-            logger.LogDebug(
+            logger.LogInformation(
                 "ili2gpkg batch import failed.{Log}",
                 string.IsNullOrEmpty(log) ? string.Empty : Environment.NewLine + log);
             return null;

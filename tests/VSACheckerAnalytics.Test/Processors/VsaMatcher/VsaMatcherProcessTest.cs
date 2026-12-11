@@ -151,6 +151,29 @@ public sealed class VsaMatcherProcessTest
     }
 
     [TestMethod]
+    public async Task RunAsync_FileIsNotXml_DoesNotMatch()
+    {
+        var brokenFile = fileFactory.CreateFile("broken.xtf", "not xml");
+        IPipelineFile[] uploads = [brokenFile];
+        var process = CreateProcess();
+
+        var result = await process.RunAsync(uploads, [], CancellationToken.None);
+
+        Assert.IsEmpty(result.Gep);
+        Assert.IsEmpty(result.UserOrgTable);
+    }
+
+    [TestMethod]
+    public async Task RunAsync_FileCannotBeRead_Throws()
+    {
+        var missingFile = new TestPipelineFile(Path.Combine(Path.GetTempPath(), $"missing-{Guid.NewGuid():N}.xtf"));
+        IPipelineFile[] uploads = [missingFile];
+        var process = CreateProcess();
+
+        await Assert.ThrowsExactlyAsync<FileNotFoundException>(() => process.RunAsync(uploads, [], CancellationToken.None));
+    }
+
+    [TestMethod]
     public async Task RunAsync_MultipleGepFiles_ReturnsAllWithNullMetadata()
     {
         var gepFile1 = fileFactory.CreateXtf24("gep1.xtf", "VSADSSMINI_2020_LV95");
