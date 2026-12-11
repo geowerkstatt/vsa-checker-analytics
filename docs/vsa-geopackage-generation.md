@@ -206,7 +206,7 @@ und `gpkg_geometry_columns` eingetragen (siehe
 
 Wenn der `ili2gpkg`-Batch-Import ein nicht erfolgreiches Ergebnis meldet, hat
 ili2gpkg die Daten abgelehnt. Der Prozess schreibt das Log von ili2gpkg auf
-Debug-Level ins Anwendungslog und gibt es in `ImportLog` zurück, dazu `null`
+Information-Level ins Anwendungslog und gibt es in `ImportLog` zurück, dazu `null`
 für `GeneratedGeopackage`. Die verbleibenden Anreicherungsschritte werden
 übersprungen. Die Post-Condition des Schritts in
 `Pipelines/vsaCheckerAnalytics.yaml` lässt ihn dann scheitern, und die Pipeline
