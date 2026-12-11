@@ -162,7 +162,7 @@ public sealed class GeopackageGenerationProcess
             using var logStream = await logFile.OpenReadAsync(cancellationToken).ConfigureAwait(false);
             using var logReader = new StreamReader(logStream);
             var log = await logReader.ReadToEndAsync(cancellationToken).ConfigureAwait(false);
-            logger.LogDebug(
+            logger.LogInformation(
                 "ili2gpkg batch import failed.{Log}",
                 string.IsNullOrEmpty(log) ? string.Empty : Environment.NewLine + log);
             return null;
